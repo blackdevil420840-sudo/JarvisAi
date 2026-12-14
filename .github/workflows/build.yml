@@ -1,0 +1,40 @@
+name: Build APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project if uploaded as zip
+        run: |
+          if [ -f Jarvis-Project.zip ]; then unzip -o -q Jarvis-Project.zip -d proj; fi
+          F=$(find . -name settings.gradle -not -path './.git/*' | head -1)
+          if [ -z "$F" ]; then echo "ERROR: settings.gradle not found - upload Jarvis-Project.zip (or the project folder) to the repo root"; exit 1; fi
+          D=$(dirname "$F")
+          echo "PROJ=$D" >> $GITHUB_ENV
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.7
+      - name: Build debug APK
+        run: cd "$PROJ" && gradle assembleDebug --no-daemon
+      - name: Collect APK
+        run: cp "$PROJ"/app/build/outputs/apk/debug/app-debug.apk Jarvis-3D.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jarvis-3D-apk
+          path: Jarvis-3D.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Jarvis 3D build ${{ github.run_number }}
+          files: Jarvis-3D.apk
+          fail_on_unmatched_files: true
