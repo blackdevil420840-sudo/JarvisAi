@@ -17,6 +17,15 @@ jobs:
           if [ -z "$F" ]; then echo "ERROR: settings.gradle not found - upload Jarvis-Project.zip (or the project folder) to the repo root"; exit 1; fi
           D=$(dirname "$F")
           echo "PROJ=$D" >> $GITHUB_ENV
+      - name: Read version
+        run: |
+          VN=$(grep -oP "versionName '\K[^']+" "$PROJ/app/build.gradle" | head -1)
+          VC=$(grep -oP "versionCode \K[0-9]+" "$PROJ/app/build.gradle" | head -1)
+          NOTES=$(grep -E '^v[0-9]' "$PROJ/README.txt" | tail -1 | cut -c1-400)
+          echo "VN=$VN" >> $GITHUB_ENV
+          echo "VC=$VC" >> $GITHUB_ENV
+          echo "NOTES=$NOTES" >> $GITHUB_ENV
+          echo "Version $VN code $VC"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -34,7 +43,10 @@ jobs:
           path: Jarvis-3D.apk
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Jarvis 3D build ${{ github.run_number }}
+          tag_name: v${{ env.VN }}-c${{ env.VC }}
+          name: Jarvis ${{ env.VN }}
+          body: ${{ env.NOTES }}
+          make_latest: true
           files: Jarvis-3D.apk
           fail_on_unmatched_files: true
+
